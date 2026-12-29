@@ -1,5 +1,6 @@
 import { ChatGoogle } from '@langchain/google'
 import { TavilySearch } from '@langchain/tavily'
+import { MemorySaver } from '@langchain/langgraph'
 import { tool } from '@langchain/core/tools'
 import express from 'express'
 import { createAgent } from 'langchain'
@@ -36,16 +37,16 @@ const emailSendTool = tool(
     }
 )
 
-const tools = {searchTool,emailSendTool}
-
- const model = new ChatGoogle({model:"gemini-2.5-flash",}).bindTools(tools)
+const checkpointer = new MemorySaver();
+const model = new ChatGoogle({model:"gemini-2.5-flash"})
 
 app.post("/chat",async(req,res)=>{
     const {prompt} = req.body
  
     const agent = createAgent({
         model,
-        tools:[searchTool, emailSendTool]
+        tools:[searchTool, emailSendTool],
+        checkpointer
     })
  
     const result = await agent.invoke({
@@ -59,7 +60,16 @@ app.post("/chat",async(req,res)=>{
                 content:prompt
             }
         ]
-    })
+    }
+    ,
+
+        {
+            configurable:{thread_id:"vishvjeet"}
+        }
+
+)
+
+
 
 return res.json(result.messages[result.messages.length-1].content)
 }) 
