@@ -2,10 +2,9 @@ import { ChatGoogle } from '@langchain/google'
 import { TavilySearch } from '@langchain/tavily'
 import { tool } from '@langchain/core/tools'
 import express from 'express'
-import { config } from 'dotenv'
 import { createAgent } from 'langchain'
 import { z } from 'zod'
-config()
+import { transporter } from './mailservice.js'
 
 const app = express()
 app.use(express.json())
@@ -18,8 +17,14 @@ const searchTool = new TavilySearch({
 }) 
 
 const emailSendTool = tool(
-    ({email,content})=>{
-     return `email sent successfully to ${email} with content ${content}`
+    async ({email,content})=>{
+        const info = await transporter.sendMail({
+          from: process.env.SMTP_USER,
+          to: email,
+          subject: 'Message from AI assistant',
+          text: content,
+        })
+        return `email sent successfully to ${email} with message ID ${info.messageId}`
     },
     {
       name:"email_send_tool",
